@@ -3,8 +3,8 @@
 An open-source, multi-tenant business data platform: CRM, Inventory, HR, and
 Finance in one self-hostable app.
 
-> Status: early development. Core tenant/auth plumbing lands first, then one
-> module at a time. See [Roadmap](#roadmap--known-limitations).
+> Status: v1 — all four modules (CRM, Inventory, Finance, HR) are functional.
+> See [Roadmap](#roadmap--known-limitations) for what's deliberately out of scope.
 
 ## Features
 
@@ -44,7 +44,12 @@ Finance in one self-hostable app.
    - **Docker** (recommended if you have it): `docker compose up -d`
    - **No Docker**: `npx prisma dev` — starts a local Postgres in your
      terminal and prints a `DATABASE_URL`/`SHADOW_DATABASE_URL` pair to paste
-     into `.env` (note: this database is ephemeral per session).
+     into `.env` (note: this database is ephemeral per session). In practice
+     this local server occasionally drops connections mid-session
+     ("Connection terminated unexpectedly" / P1017) during longer dev
+     sessions — if that happens, stop it (Ctrl+C or kill the process) and
+     run `npx prisma dev` again; the underlying data persists across
+     restarts. Docker is more stable for extended use.
 
 4. Apply migrations and seed demo data:
 
@@ -59,8 +64,9 @@ Finance in one self-hostable app.
    npm run dev
    ```
 
-   Demo login (from the seed script): see `prisma/seed.ts` for the demo
-   company/user credentials once the seed script is implemented.
+   Demo login (created by the seed script, company "Acme Demo Co"):
+   - Owner: `demo@example.com` / `demo1234`
+   - Staff: `staff@example.com` / `demo1234`
 
 ## Project Structure
 
@@ -70,7 +76,7 @@ erp-lite/
 ├── src/
 │   ├── app/            # routes only — thin, composition + layout
 │   ├── modules/        # feature logic: actions, services, repositories
-│   │   ├── crm/ inventory/ hr/ finance/ company/
+│   │   └── crm/ inventory/ finance/ hr/ company/
 │   ├── server/         # db client, auth config, tenant context, rbac
 │   ├── components/     # generic shared UI (shadcn primitives, layout)
 │   └── lib/            # utils, env validation, error types
