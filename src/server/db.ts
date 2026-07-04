@@ -25,20 +25,23 @@ function createPrismaClient() {
   const adapter = new PrismaPg(pool);
   const client = new PrismaClient({ adapter });
 
-  // Retry once on a transient "server closed the connection" error (P1017).
-  // Postgres connection poolers/proxies can drop a pooled connection between
-  // queries; the query itself is safe to retry since it never ran.
+  // Retry a few times on a transient "server closed the connection" error
+  // (P1017). Postgres connection poolers/proxies can drop a pooled
+  // connection between queries; the query itself is safe to retry since it
+  // never ran. A short backoff gives a still-recovering pool/proxy a beat
+  // before the next attempt instead of immediately hitting the same issue.
+  const MAX_ATTEMPTS = 3;
   return client.$extends({
     query: {
       async $allOperations({ args, query }) {
-        try {
-          return await query(args);
-        } catch (error) {
-          const code = (error as { code?: string }).code;
-          if (code === "P1017") {
+        for (let attempt = 1; ; attempt++) {
+          try {
             return await query(args);
+          } catch (error) {
+            const code = (error as { code?: string }).code;
+            if (code !== "P1017" || attempt >= MAX_ATTEMPTS) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
           }
-          throw error;
         }
       },
     },

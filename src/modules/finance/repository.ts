@@ -16,9 +16,6 @@ export const invoiceRepository = {
       include: { customer: true, lines: true },
     });
   },
-  countForCompany(client: Prisma.TransactionClient | typeof db, companyId: string) {
-    return client.invoice.count({ where: { companyId } });
-  },
   create(
     tx: Prisma.TransactionClient,
     companyId: string,

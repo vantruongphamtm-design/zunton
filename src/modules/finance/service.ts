@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/server/db";
 import { getTenantContext } from "@/server/tenant-context";
 import { can } from "@/server/rbac";
+import { nextSequence } from "@/server/sequence";
 import {
   invoiceRepository,
   transactionRepository,
@@ -35,9 +36,10 @@ export async function createInvoice(input: unknown) {
   );
 
   return db.$transaction(async (tx) => {
-    const count = await invoiceRepository.countForCompany(tx, ctx.companyId);
+    const seqKey = data.type === "SALES" ? "invoice_sales" : "invoice_purchase";
+    const seq = await nextSequence(tx, ctx.companyId, seqKey);
     const prefix = data.type === "SALES" ? "INV" : "PINV";
-    const code = `${prefix}-${String(count + 1).padStart(4, "0")}`;
+    const code = `${prefix}-${String(seq).padStart(4, "0")}`;
 
     return invoiceRepository.create(tx, ctx.companyId, {
       type: data.type,

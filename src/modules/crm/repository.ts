@@ -41,13 +41,6 @@ export const salesOrderRepository = {
       include: { customer: true, items: { include: { product: true } } },
     });
   },
-  // Takes the transaction client explicitly when called from inside a
-  // $transaction — using the top-level `db` client for a read while a
-  // write transaction on the same table is open can block/deadlock on
-  // some Postgres setups.
-  countForCompany(client: Prisma.TransactionClient | typeof db, companyId: string) {
-    return client.salesOrder.count({ where: { companyId } });
-  },
   create(
     tx: Prisma.TransactionClient,
     companyId: string,

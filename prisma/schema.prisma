@@ -67,8 +67,27 @@ model Company {
   invoices             Invoice[]
   transactions         Transaction[]
   transactionCategories TransactionCategory[]
+  sequences            CompanySequence[]
 
   @@map("companies")
+}
+
+// Atomic per-company counters for human-readable sequential codes (sales
+// order numbers, invoice numbers, ...). Incrementing via an upsert with
+// `value: { increment: 1 }` takes a row lock in Postgres, so concurrent
+// requests serialize on this row instead of racing to compute the same
+// "next" number from a plain COUNT(*) — the previous approach, which let
+// two concurrent creates compute the same code and have the second fail
+// with a raw unique-constraint error.
+model CompanySequence {
+  companyId String
+  key       String
+  value     Int    @default(0)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, key])
+  @@map("company_sequences")
 }
 
 model CompanyMember {
