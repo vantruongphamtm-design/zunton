@@ -172,10 +172,9 @@ export async function createStockMovement(input: unknown) {
     throw new Error("Product not found.");
   }
 
-  const delta =
-    data.type === "OUT" ? -data.quantity : data.quantity;
+  const delta = data.type === "OUT" ? -data.quantity : data.quantity;
 
-  if (data.type === "OUT" && Number(product.quantityOnHand) < data.quantity) {
+  if (Number(product.quantityOnHand) + delta < 0) {
     throw new Error("Not enough stock on hand for this product.");
   }
 

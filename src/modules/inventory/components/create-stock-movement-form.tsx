@@ -53,7 +53,17 @@ export function CreateStockMovementForm({ products }: { products: Product[] }) {
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="quantity">Quantity</Label>
-        <Input id="quantity" name="quantity" type="number" step="0.001" min="0" required className="w-28" />
+        <Input
+          id="quantity"
+          name="quantity"
+          type="number"
+          step="0.001"
+          required
+          className="w-28"
+        />
+        <p className="text-xs text-muted-foreground">
+          Adjustment can be negative (e.g. -5 for shrinkage/damage)
+        </p>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="reason">Reason</Label>
