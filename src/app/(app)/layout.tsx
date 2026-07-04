@@ -13,6 +13,9 @@ import {
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/crm/customers", label: "Customers" },
+  { href: "/crm/orders", label: "Sales orders" },
+  { href: "/crm/contracts", label: "Contracts" },
   { href: "/inventory/products", label: "Products" },
   { href: "/inventory/stock", label: "Stock" },
   { href: "/inventory/suppliers", label: "Suppliers" },
