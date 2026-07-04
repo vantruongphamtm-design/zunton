@@ -1,0 +1,481 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =========================================================================
+// Identity & Tenancy core
+// =========================================================================
+
+enum CompanyRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String?
+  name          String?
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  memberships CompanyMember[]
+  invitesSent CompanyInvite[] @relation("InviteSender")
+  accounts    Account[]
+  sessions    Session[]
+
+  @@map("users")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members CompanyMember[]
+  invites CompanyInvite[]
+
+  customers            Customer[]
+  salesOrders          SalesOrder[]
+  contracts            Contract[]
+  products             Product[]
+  suppliers            Supplier[]
+  stockMovements       StockMovement[]
+  employees            Employee[]
+  attendances          Attendance[]
+  payrolls             Payroll[]
+  invoices             Invoice[]
+  transactions         Transaction[]
+  transactionCategories TransactionCategory[]
+
+  @@map("companies")
+}
+
+model CompanyMember {
+  id        String      @id @default(cuid())
+  companyId String
+  userId    String
+  role      CompanyRole @default(STAFF)
+  createdAt DateTime    @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+  @@map("company_members")
+}
+
+model CompanyInvite {
+  id          String       @id @default(cuid())
+  companyId   String
+  email       String
+  role        CompanyRole  @default(STAFF)
+  token       String       @unique
+  status      InviteStatus @default(PENDING)
+  invitedById String
+  expiresAt   DateTime
+  createdAt   DateTime     @default(now())
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invitedBy User    @relation("InviteSender", fields: [invitedById], references: [id])
+
+  @@index([companyId])
+  @@map("company_invites")
+}
+
+// NextAuth (Auth.js) required models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+// =========================================================================
+// CRM module
+// =========================================================================
+
+enum CustomerType {
+  INDIVIDUAL
+  ORGANIZATION
+}
+
+model Customer {
+  id        String       @id @default(cuid())
+  companyId String
+  name      String
+  type      CustomerType @default(ORGANIZATION)
+  email     String?
+  phone     String?
+  taxCode   String?
+  address   String?
+  notes     String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  salesOrders SalesOrder[]
+  contracts   Contract[]
+  invoices    Invoice[]
+
+  @@index([companyId])
+  @@map("customers")
+}
+
+enum SalesOrderStatus {
+  DRAFT
+  CONFIRMED
+  FULFILLED
+  CANCELLED
+}
+
+model SalesOrder {
+  id          String           @id @default(cuid())
+  companyId   String
+  customerId  String
+  code        String
+  status      SalesOrderStatus @default(DRAFT)
+  orderDate   DateTime         @default(now())
+  totalAmount Decimal          @default(0) @db.Decimal(14, 2)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  company  Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer         @relation(fields: [customerId], references: [id])
+  items    SalesOrderItem[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id           String  @id @default(cuid())
+  salesOrderId String
+  productId    String
+  quantity     Decimal @db.Decimal(14, 3)
+  unitPrice    Decimal @db.Decimal(14, 2)
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  product    Product    @relation(fields: [productId], references: [id])
+
+  @@map("sales_order_items")
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+model Contract {
+  id         String         @id @default(cuid())
+  companyId  String
+  customerId String
+  title      String
+  status     ContractStatus @default(DRAFT)
+  value      Decimal        @db.Decimal(14, 2)
+  startDate  DateTime
+  endDate    DateTime?
+  fileUrl    String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@index([companyId])
+  @@map("contracts")
+}
+
+// =========================================================================
+// Inventory module
+// =========================================================================
+
+model Supplier {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@index([companyId])
+  @@map("suppliers")
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  companyId      String
+  sku            String
+  name           String
+  supplierId     String?
+  unitPrice      Decimal  @db.Decimal(14, 2)
+  unitCost       Decimal  @default(0) @db.Decimal(14, 2)
+  quantityOnHand Decimal  @default(0) @db.Decimal(14, 3)
+  reorderLevel   Decimal  @default(0) @db.Decimal(14, 3)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company         Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier        Supplier?        @relation(fields: [supplierId], references: [id])
+  salesOrderItems SalesOrderItem[]
+  stockMovements  StockMovement[]
+
+  @@unique([companyId, sku])
+  @@index([companyId])
+  @@map("products")
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+model StockMovement {
+  id          String            @id @default(cuid())
+  companyId   String
+  productId   String
+  type        StockMovementType
+  quantity    Decimal           @db.Decimal(14, 3)
+  reason      String?
+  createdAt   DateTime          @default(now())
+  createdById String
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([companyId])
+  @@index([productId])
+  @@map("stock_movements")
+}
+
+// =========================================================================
+// HR module
+// =========================================================================
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+model Employee {
+  id           String           @id @default(cuid())
+  companyId    String
+  userId       String?
+  employeeCode String
+  fullName     String
+  email        String?
+  phone        String?
+  position     String?
+  department   String?
+  baseSalary   Decimal          @default(0) @db.Decimal(14, 2)
+  hireDate     DateTime
+  status       EmploymentStatus @default(ACTIVE)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  attendances Attendance[]
+  payrolls    Payroll[]
+
+  @@unique([companyId, employeeCode])
+  @@index([companyId])
+  @@map("employees")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+  HALF_DAY
+}
+
+model Attendance {
+  id         String           @id @default(cuid())
+  companyId  String
+  employeeId String
+  date       DateTime         @db.Date
+  status     AttendanceStatus @default(PRESENT)
+  checkIn    DateTime?
+  checkOut   DateTime?
+  notes      String?
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date])
+  @@index([companyId])
+  @@map("attendances")
+}
+
+enum PayrollStatus {
+  DRAFT
+  APPROVED
+  PAID
+}
+
+model Payroll {
+  id          String        @id @default(cuid())
+  companyId   String
+  employeeId  String
+  periodStart DateTime      @db.Date
+  periodEnd   DateTime      @db.Date
+  baseSalary  Decimal       @db.Decimal(14, 2)
+  bonus       Decimal       @default(0) @db.Decimal(14, 2)
+  deductions  Decimal       @default(0) @db.Decimal(14, 2)
+  netPay      Decimal       @db.Decimal(14, 2)
+  status      PayrollStatus @default(DRAFT)
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([companyId])
+  @@map("payrolls")
+}
+
+// =========================================================================
+// Finance module
+// =========================================================================
+
+enum InvoiceType {
+  SALES
+  PURCHASE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Invoice {
+  id          String        @id @default(cuid())
+  companyId   String
+  customerId  String?
+  type        InvoiceType
+  code        String
+  status      InvoiceStatus @default(DRAFT)
+  issueDate   DateTime      @default(now())
+  dueDate     DateTime?
+  totalAmount Decimal       @db.Decimal(14, 2)
+  paidAmount  Decimal       @default(0) @db.Decimal(14, 2)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer     Customer?     @relation(fields: [customerId], references: [id])
+  lines        InvoiceLine[]
+  transactions Transaction[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  description String
+  quantity    Decimal @default(1) @db.Decimal(14, 3)
+  unitPrice   Decimal @db.Decimal(14, 2)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("invoice_lines")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+model TransactionCategory {
+  id        String          @id @default(cuid())
+  companyId String
+  name      String
+  type      TransactionType
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([companyId, name, type])
+  @@map("transaction_categories")
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  companyId   String
+  invoiceId   String?
+  categoryId  String?
+  type        TransactionType
+  amount      Decimal         @db.Decimal(14, 2)
+  occurredAt  DateTime        @default(now())
+  description String?
+  createdAt   DateTime        @default(now())
+
+  company  Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoice  Invoice?              @relation(fields: [invoiceId], references: [id])
+  category TransactionCategory?  @relation(fields: [categoryId], references: [id])
+
+  @@index([companyId])
+  @@index([companyId, occurredAt])
+  @@map("transactions")
+}
