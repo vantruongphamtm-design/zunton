@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { listSalesOrders } from "@/modules/crm/service";
+import { listSalesOrdersPage } from "@/modules/crm/service";
+import { parsePage } from "@/lib/pagination";
+import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -10,8 +12,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function OrdersPage() {
-  const orders = await listSalesOrders();
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = parsePage(pageParam);
+  const { items: orders, totalPages } = await listSalesOrdersPage(page);
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,6 +54,8 @@ export default async function OrdersPage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} totalPages={totalPages} basePath="/crm/orders" />
     </div>
   );
 }

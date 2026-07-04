@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { listTransactions } from "@/modules/finance/service";
+import { listTransactionsPage } from "@/modules/finance/service";
 import { CreateTransactionForm } from "@/modules/finance/components/create-transaction-form";
+import { parsePage } from "@/lib/pagination";
+import { Pagination } from "@/components/pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -11,8 +13,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function TransactionsPage() {
-  const transactions = await listTransactions();
+export default async function TransactionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = parsePage(pageParam);
+  const { items: transactions, totalPages } = await listTransactionsPage(page);
 
   return (
     <div className="flex flex-col gap-6">
@@ -55,6 +63,8 @@ export default async function TransactionsPage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} totalPages={totalPages} basePath="/finance/transactions" />
     </div>
   );
 }

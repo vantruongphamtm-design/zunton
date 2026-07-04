@@ -3,12 +3,27 @@ import { db } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const invoiceRepository = {
+  // Unpaginated — used by the dashboard to aggregate the open-invoices
+  // total across all invoices.
   list(companyId: string) {
     return db.invoice.findMany({
       where: { companyId },
       include: { customer: true },
       orderBy: { createdAt: "desc" },
     });
+  },
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.invoice.findMany({
+        where: { companyId },
+        include: { customer: true },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+      }),
+      db.invoice.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   getById(companyId: string, id: string) {
     return db.invoice.findFirst({
@@ -68,12 +83,18 @@ export const transactionCategoryRepository = {
 };
 
 export const transactionRepository = {
-  list(companyId: string) {
-    return db.transaction.findMany({
-      where: { companyId },
-      include: { category: true, invoice: true },
-      orderBy: { occurredAt: "desc" },
-    });
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.transaction.findMany({
+        where: { companyId },
+        include: { category: true, invoice: true },
+        orderBy: { occurredAt: "desc" },
+        skip,
+        take,
+      }),
+      db.transaction.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   create(
     companyId: string,

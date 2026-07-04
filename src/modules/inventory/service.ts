@@ -12,10 +12,22 @@ import {
   createProductSchema,
   createStockMovementSchema,
 } from "@/modules/inventory/schema";
+import { DEFAULT_PAGE_SIZE, toPaginatedResult } from "@/lib/pagination";
 
 export async function listSuppliers() {
   const ctx = await getTenantContext();
   return supplierRepository.list(ctx.companyId);
+}
+
+export async function listSuppliersPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await supplierRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function getSupplier(id: string) {
@@ -67,6 +79,17 @@ export async function deleteSupplier(id: string) {
 export async function listProducts() {
   const ctx = await getTenantContext();
   return productRepository.list(ctx.companyId);
+}
+
+export async function listProductsPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await productRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function getProduct(id: string) {
@@ -125,6 +148,17 @@ export async function setProductActive(id: string, isActive: boolean) {
 export async function listStockMovements() {
   const ctx = await getTenantContext();
   return stockMovementRepository.list(ctx.companyId);
+}
+
+export async function listStockMovementsPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await stockMovementRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function createStockMovement(input: unknown) {

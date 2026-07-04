@@ -13,10 +13,22 @@ import {
   createSalesOrderSchema,
   createContractSchema,
 } from "@/modules/crm/schema";
+import { DEFAULT_PAGE_SIZE, toPaginatedResult } from "@/lib/pagination";
 
 export async function listCustomers() {
   const ctx = await getTenantContext();
   return customerRepository.list(ctx.companyId);
+}
+
+export async function listCustomersPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await customerRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function getCustomer(id: string) {
@@ -78,6 +90,17 @@ export async function listSalesOrders() {
   return salesOrderRepository.list(ctx.companyId);
 }
 
+export async function listSalesOrdersPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await salesOrderRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
+}
+
 export async function getSalesOrder(id: string) {
   const ctx = await getTenantContext();
   return salesOrderRepository.getById(ctx.companyId, id);
@@ -122,6 +145,17 @@ export async function cancelSalesOrder(id: string) {
 export async function listContracts() {
   const ctx = await getTenantContext();
   return contractRepository.list(ctx.companyId);
+}
+
+export async function listContractsPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await contractRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function getContract(id: string) {

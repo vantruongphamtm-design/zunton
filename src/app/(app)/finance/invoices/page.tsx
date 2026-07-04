@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { listInvoices } from "@/modules/finance/service";
+import { listInvoicesPage } from "@/modules/finance/service";
+import { parsePage } from "@/lib/pagination";
+import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -10,8 +12,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function InvoicesPage() {
-  const invoices = await listInvoices();
+export default async function InvoicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = parsePage(pageParam);
+  const { items: invoices, totalPages } = await listInvoicesPage(page);
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,6 +56,8 @@ export default async function InvoicesPage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} totalPages={totalPages} basePath="/finance/invoices" />
     </div>
   );
 }

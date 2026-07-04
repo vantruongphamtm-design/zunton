@@ -10,10 +10,22 @@ import {
 } from "@/modules/finance/repository";
 import type { InvoiceStatus } from "@/generated/prisma/enums";
 import { createInvoiceSchema, createTransactionSchema } from "@/modules/finance/schema";
+import { DEFAULT_PAGE_SIZE, toPaginatedResult } from "@/lib/pagination";
 
 export async function listInvoices() {
   const ctx = await getTenantContext();
   return invoiceRepository.list(ctx.companyId);
+}
+
+export async function listInvoicesPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await invoiceRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function getInvoice(id: string) {
@@ -62,9 +74,15 @@ export async function setInvoiceStatus(id: string, status: InvoiceStatus) {
   return invoiceRepository.updateStatus(ctx.companyId, id, status);
 }
 
-export async function listTransactions() {
+export async function listTransactionsPage(page: number) {
   const ctx = await getTenantContext();
-  return transactionRepository.list(ctx.companyId);
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await transactionRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function createTransaction(input: unknown) {

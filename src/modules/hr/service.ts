@@ -11,10 +11,22 @@ import {
   recordAttendanceSchema,
   createPayrollSchema,
 } from "@/modules/hr/schema";
+import { DEFAULT_PAGE_SIZE, toPaginatedResult } from "@/lib/pagination";
 
 export async function listEmployees() {
   const ctx = await getTenantContext();
   return employeeRepository.list(ctx.companyId);
+}
+
+export async function listEmployeesPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await employeeRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function getEmployee(id: string) {
@@ -77,6 +89,17 @@ export async function listAttendance() {
   return attendanceRepository.list(ctx.companyId);
 }
 
+export async function listAttendancePage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await attendanceRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
+}
+
 export async function recordAttendance(input: unknown) {
   const ctx = await getTenantContext();
   if (!can(ctx.role, "hr:write")) throw new Error("Forbidden");
@@ -96,6 +119,17 @@ export async function recordAttendance(input: unknown) {
 export async function listPayrolls() {
   const ctx = await getTenantContext();
   return payrollRepository.list(ctx.companyId);
+}
+
+export async function listPayrollsPage(page: number) {
+  const ctx = await getTenantContext();
+  const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+  const { items, total } = await payrollRepository.listPage(
+    ctx.companyId,
+    skip,
+    DEFAULT_PAGE_SIZE,
+  );
+  return toPaginatedResult(items, total, page, DEFAULT_PAGE_SIZE);
 }
 
 export async function createPayroll(input: unknown) {

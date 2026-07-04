@@ -3,11 +3,20 @@ import { db } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const customerRepository = {
+  // Unpaginated — used for dropdowns (orders/contracts/invoices forms) and
+  // the customer detail page's related-records lookups.
   list(companyId: string) {
     return db.customer.findMany({
       where: { companyId },
       orderBy: { name: "asc" },
     });
+  },
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.customer.findMany({ where: { companyId }, orderBy: { name: "asc" }, skip, take }),
+      db.customer.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   getById(companyId: string, id: string) {
     return db.customer.findFirst({ where: { id, companyId } });
@@ -28,12 +37,27 @@ export const customerRepository = {
 };
 
 export const salesOrderRepository = {
+  // Unpaginated — used by the customer detail page to filter a customer's
+  // orders and by the dashboard for aggregate stats.
   list(companyId: string) {
     return db.salesOrder.findMany({
       where: { companyId },
       include: { customer: true },
       orderBy: { createdAt: "desc" },
     });
+  },
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.salesOrder.findMany({
+        where: { companyId },
+        include: { customer: true },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+      }),
+      db.salesOrder.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   getById(companyId: string, id: string) {
     return db.salesOrder.findFirst({
@@ -72,12 +96,27 @@ export const salesOrderRepository = {
 };
 
 export const contractRepository = {
+  // Unpaginated — used by the customer detail page to filter a customer's
+  // contracts.
   list(companyId: string) {
     return db.contract.findMany({
       where: { companyId },
       include: { customer: true },
       orderBy: { createdAt: "desc" },
     });
+  },
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.contract.findMany({
+        where: { companyId },
+        include: { customer: true },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+      }),
+      db.contract.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   getById(companyId: string, id: string) {
     return db.contract.findFirst({

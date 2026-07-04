@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { listSuppliers } from "@/modules/inventory/service";
+import { listSuppliersPage } from "@/modules/inventory/service";
+import { parsePage } from "@/lib/pagination";
+import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -10,8 +12,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function SuppliersPage() {
-  const suppliers = await listSuppliers();
+export default async function SuppliersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = parsePage(pageParam);
+  const { items: suppliers, totalPages } = await listSuppliersPage(page);
 
   return (
     <div className="flex flex-col gap-6">
@@ -46,6 +54,8 @@ export default async function SuppliersPage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} totalPages={totalPages} basePath="/inventory/suppliers" />
     </div>
   );
 }

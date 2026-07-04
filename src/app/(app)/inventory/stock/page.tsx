@@ -1,5 +1,7 @@
-import { listStockMovements, listProducts } from "@/modules/inventory/service";
+import { listStockMovementsPage, listProducts } from "@/modules/inventory/service";
 import { CreateStockMovementForm } from "@/modules/inventory/components/create-stock-movement-form";
+import { parsePage } from "@/lib/pagination";
+import { Pagination } from "@/components/pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -10,9 +12,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function StockPage() {
-  const [movements, products] = await Promise.all([
-    listStockMovements(),
+export default async function StockPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = parsePage(pageParam);
+  const [{ items: movements, totalPages }, products] = await Promise.all([
+    listStockMovementsPage(page),
     listProducts(),
   ]);
 
@@ -53,6 +61,8 @@ export default async function StockPage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} totalPages={totalPages} basePath="/inventory/stock" />
     </div>
   );
 }

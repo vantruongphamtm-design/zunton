@@ -4,11 +4,17 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { StockMovementType } from "@/generated/prisma/enums";
 
 export const supplierRepository = {
+  // Unpaginated — used for dropdowns (product forms) where the full list
+  // is needed, not just one page.
   list(companyId: string) {
-    return db.supplier.findMany({
-      where: { companyId },
-      orderBy: { name: "asc" },
-    });
+    return db.supplier.findMany({ where: { companyId }, orderBy: { name: "asc" } });
+  },
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.supplier.findMany({ where: { companyId }, orderBy: { name: "asc" }, skip, take }),
+      db.supplier.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   getById(companyId: string, id: string) {
     return db.supplier.findFirst({ where: { id, companyId } });
@@ -29,12 +35,27 @@ export const supplierRepository = {
 };
 
 export const productRepository = {
+  // Unpaginated — used for dropdowns (order/invoice/stock forms) and
+  // dashboard aggregation where the full list is needed.
   list(companyId: string) {
     return db.product.findMany({
       where: { companyId },
       include: { supplier: true },
       orderBy: { name: "asc" },
     });
+  },
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.product.findMany({
+        where: { companyId },
+        include: { supplier: true },
+        orderBy: { name: "asc" },
+        skip,
+        take,
+      }),
+      db.product.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   getById(companyId: string, id: string) {
     return db.product.findFirst({
@@ -95,12 +116,27 @@ export const productRepository = {
 };
 
 export const stockMovementRepository = {
+  // Unpaginated — used to filter movement history for a single product on
+  // its detail page.
   list(companyId: string) {
     return db.stockMovement.findMany({
       where: { companyId },
       include: { product: true },
       orderBy: { createdAt: "desc" },
     });
+  },
+  async listPage(companyId: string, skip: number, take: number) {
+    const [items, total] = await Promise.all([
+      db.stockMovement.findMany({
+        where: { companyId },
+        include: { product: true },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+      }),
+      db.stockMovement.count({ where: { companyId } }),
+    ]);
+    return { items, total };
   },
   create(
     tx: Prisma.TransactionClient,

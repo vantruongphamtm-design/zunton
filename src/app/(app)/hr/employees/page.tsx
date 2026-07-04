@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { listEmployees } from "@/modules/hr/service";
+import { listEmployeesPage } from "@/modules/hr/service";
+import { parsePage } from "@/lib/pagination";
+import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -10,8 +12,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function EmployeesPage() {
-  const employees = await listEmployees();
+export default async function EmployeesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = parsePage(pageParam);
+  const { items: employees, totalPages } = await listEmployeesPage(page);
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,6 +56,8 @@ export default async function EmployeesPage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} totalPages={totalPages} basePath="/hr/employees" />
     </div>
   );
 }

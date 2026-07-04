@@ -1,5 +1,7 @@
-import { listAttendance, listEmployees } from "@/modules/hr/service";
+import { listAttendancePage, listEmployees } from "@/modules/hr/service";
 import { RecordAttendanceForm } from "@/modules/hr/components/record-attendance-form";
+import { parsePage } from "@/lib/pagination";
+import { Pagination } from "@/components/pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -10,9 +12,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function AttendancePage() {
-  const [attendance, employees] = await Promise.all([
-    listAttendance(),
+export default async function AttendancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = parsePage(pageParam);
+  const [{ items: attendance, totalPages }, employees] = await Promise.all([
+    listAttendancePage(page),
     listEmployees(),
   ]);
 
@@ -55,6 +63,8 @@ export default async function AttendancePage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} totalPages={totalPages} basePath="/hr/attendance" />
     </div>
   );
 }
