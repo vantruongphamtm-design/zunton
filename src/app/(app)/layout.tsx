@@ -19,6 +19,9 @@ const NAV_ITEMS = [
   { href: "/inventory/products", label: "Products" },
   { href: "/inventory/stock", label: "Stock" },
   { href: "/inventory/suppliers", label: "Suppliers" },
+  { href: "/finance/invoices", label: "Invoices" },
+  { href: "/finance/transactions", label: "Transactions" },
+  { href: "/finance/reports", label: "Reports" },
   { href: "/settings/members", label: "Members" },
   { href: "/settings/company", label: "Company" },
 ];

@@ -1,12 +1,48 @@
 import "server-only";
+import { Pool } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createPrismaClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
-  return new PrismaClient({ adapter });
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    // Recycle idle connections quickly rather than holding them open —
+    // some local/managed Postgres setups close idle connections server-side,
+    // which otherwise surfaces as "Connection terminated unexpectedly" on
+    // the next query that happens to reuse a now-dead pooled connection.
+    idleTimeoutMillis: 10_000,
+  });
+  // Without this handler, an error on an idle pooled client (e.g. the
+  // server closing it) is an unhandled 'error' event and crashes the
+  // Node process instead of just failing the next query that needs a
+  // new connection.
+  pool.on("error", (err) => {
+    console.error("Postgres pool idle client error", err);
+  });
+
+  const adapter = new PrismaPg(pool);
+  const client = new PrismaClient({ adapter });
+
+  // Retry once on a transient "server closed the connection" error (P1017).
+  // Postgres connection poolers/proxies can drop a pooled connection between
+  // queries; the query itself is safe to retry since it never ran.
+  return client.$extends({
+    query: {
+      async $allOperations({ args, query }) {
+        try {
+          return await query(args);
+        } catch (error) {
+          const code = (error as { code?: string }).code;
+          if (code === "P1017") {
+            return await query(args);
+          }
+          throw error;
+        }
+      },
+    },
+  }) as unknown as PrismaClient;
 }
 
 export const db = globalForPrisma.prisma ?? createPrismaClient();

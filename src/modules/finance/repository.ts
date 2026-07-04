@@ -1,0 +1,91 @@
+import "server-only";
+import { db } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
+
+export const invoiceRepository = {
+  list(companyId: string) {
+    return db.invoice.findMany({
+      where: { companyId },
+      include: { customer: true },
+      orderBy: { createdAt: "desc" },
+    });
+  },
+  getById(companyId: string, id: string) {
+    return db.invoice.findFirst({
+      where: { id, companyId },
+      include: { customer: true, lines: true },
+    });
+  },
+  countForCompany(client: Prisma.TransactionClient | typeof db, companyId: string) {
+    return client.invoice.count({ where: { companyId } });
+  },
+  create(
+    tx: Prisma.TransactionClient,
+    companyId: string,
+    data: {
+      type: "SALES" | "PURCHASE";
+      customerId: string | null;
+      code: string;
+      dueDate: Date | null;
+      totalAmount: number;
+      lines: { description: string; quantity: number; unitPrice: number }[];
+    },
+  ) {
+    return tx.invoice.create({
+      data: {
+        companyId,
+        type: data.type,
+        customerId: data.customerId,
+        code: data.code,
+        dueDate: data.dueDate,
+        totalAmount: data.totalAmount,
+        lines: { create: data.lines },
+      },
+      include: { lines: true },
+    });
+  },
+};
+
+export const transactionCategoryRepository = {
+  findOrCreate(
+    companyId: string,
+    name: string,
+    type: "INCOME" | "EXPENSE",
+  ) {
+    return db.transactionCategory.upsert({
+      where: { companyId_name_type: { companyId, name, type } },
+      update: {},
+      create: { companyId, name, type },
+    });
+  },
+};
+
+export const transactionRepository = {
+  list(companyId: string) {
+    return db.transaction.findMany({
+      where: { companyId },
+      include: { category: true, invoice: true },
+      orderBy: { occurredAt: "desc" },
+    });
+  },
+  create(
+    companyId: string,
+    data: {
+      type: "INCOME" | "EXPENSE";
+      amount: number;
+      categoryId: string | null;
+      description: string | null;
+      occurredAt: Date;
+    },
+  ) {
+    return db.transaction.create({ data: { ...data, companyId } });
+  },
+  // Aggregation for the P&L report — grouped by month + type in JS since
+  // the date-truncation would otherwise need a raw query per-database-dialect.
+  listForReport(companyId: string) {
+    return db.transaction.findMany({
+      where: { companyId },
+      select: { type: true, amount: true, occurredAt: true },
+    });
+  },
+};

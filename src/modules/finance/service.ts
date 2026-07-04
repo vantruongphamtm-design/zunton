@@ -1,0 +1,106 @@
+import "server-only";
+import { db } from "@/server/db";
+import { getTenantContext } from "@/server/tenant-context";
+import { can } from "@/server/rbac";
+import {
+  invoiceRepository,
+  transactionRepository,
+  transactionCategoryRepository,
+} from "@/modules/finance/repository";
+import { createInvoiceSchema, createTransactionSchema } from "@/modules/finance/schema";
+
+export async function listInvoices() {
+  const ctx = await getTenantContext();
+  return invoiceRepository.list(ctx.companyId);
+}
+
+export async function getInvoice(id: string) {
+  const ctx = await getTenantContext();
+  return invoiceRepository.getById(ctx.companyId, id);
+}
+
+export async function createInvoice(input: unknown) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "finance:write")) throw new Error("Forbidden");
+
+  const data = createInvoiceSchema.parse(input);
+  if (data.type === "SALES" && !data.customerId) {
+    throw new Error("Sales invoices require a customer.");
+  }
+
+  const totalAmount = data.lines.reduce(
+    (sum, line) => sum + line.quantity * line.unitPrice,
+    0,
+  );
+
+  return db.$transaction(async (tx) => {
+    const count = await invoiceRepository.countForCompany(tx, ctx.companyId);
+    const prefix = data.type === "SALES" ? "INV" : "PINV";
+    const code = `${prefix}-${String(count + 1).padStart(4, "0")}`;
+
+    return invoiceRepository.create(tx, ctx.companyId, {
+      type: data.type,
+      customerId: data.type === "SALES" ? data.customerId || null : null,
+      code,
+      dueDate: data.dueDate ?? null,
+      totalAmount,
+      lines: data.lines,
+    });
+  });
+}
+
+export async function listTransactions() {
+  const ctx = await getTenantContext();
+  return transactionRepository.list(ctx.companyId);
+}
+
+export async function createTransaction(input: unknown) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "finance:write")) throw new Error("Forbidden");
+
+  const data = createTransactionSchema.parse(input);
+
+  let categoryId: string | null = null;
+  if (data.categoryName) {
+    const category = await transactionCategoryRepository.findOrCreate(
+      ctx.companyId,
+      data.categoryName,
+      data.type,
+    );
+    categoryId = category.id;
+  }
+
+  return transactionRepository.create(ctx.companyId, {
+    type: data.type,
+    amount: data.amount,
+    categoryId,
+    description: data.description || null,
+    occurredAt: data.occurredAt ?? new Date(),
+  });
+}
+
+export async function getProfitAndLossReport() {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "finance:read")) throw new Error("Forbidden");
+
+  const transactions = await transactionRepository.listForReport(ctx.companyId);
+
+  const byMonth = new Map<string, { income: number; expense: number }>();
+  for (const t of transactions) {
+    const month = t.occurredAt.toISOString().slice(0, 7); // "YYYY-MM"
+    const entry = byMonth.get(month) ?? { income: 0, expense: 0 };
+    const amount = Number(t.amount);
+    if (t.type === "INCOME") entry.income += amount;
+    else entry.expense += amount;
+    byMonth.set(month, entry);
+  }
+
+  return Array.from(byMonth.entries())
+    .map(([month, { income, expense }]) => ({
+      month,
+      income,
+      expense,
+      net: income - expense,
+    }))
+    .sort((a, b) => b.month.localeCompare(a.month));
+}
