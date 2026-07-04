@@ -30,6 +30,8 @@ export default async function ProductsPage() {
             <TableHead>Supplier</TableHead>
             <TableHead>Unit price</TableHead>
             <TableHead>On hand</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -44,6 +46,12 @@ export default async function ProductsPage() {
               <TableCell>{p.supplier?.name ?? "—"}</TableCell>
               <TableCell>{p.unitPrice.toString()}</TableCell>
               <TableCell>{p.quantityOnHand.toString()}</TableCell>
+              <TableCell>{p.isActive ? "Active" : "Inactive"}</TableCell>
+              <TableCell>
+                <Link href={`/inventory/products/${p.id}/edit`} className="underline">
+                  Edit
+                </Link>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCustomer, listSalesOrders, listContracts } from "@/modules/crm/service";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function CustomerDetailPage({
@@ -21,9 +22,14 @@ export default async function CustomerDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{customer.name}</h1>
-        <p className="text-sm text-muted-foreground">{customer.type}</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{customer.name}</h1>
+          <p className="text-sm text-muted-foreground">{customer.type}</p>
+        </div>
+        <Button render={<Link href={`/crm/customers/${customer.id}/edit`} />} nativeButton={false}>
+          Edit
+        </Button>
       </div>
 
       <Card className="max-w-md">

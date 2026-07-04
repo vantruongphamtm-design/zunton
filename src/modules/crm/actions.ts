@@ -1,11 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import {
   createCustomer,
+  updateCustomer,
+  deleteCustomer,
   createSalesOrder,
+  cancelSalesOrder,
   createContract,
+  updateContract,
+  deleteContract,
 } from "@/modules/crm/service";
 
 export type ActionState = { error?: string } | undefined;
@@ -40,6 +46,55 @@ export async function createCustomerAction(
   redirect("/crm/customers");
 }
 
+export async function updateCustomerAction(
+  id: string,
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await updateCustomer(id, {
+      name: formData.get("name"),
+      type: formData.get("type"),
+      email: formData.get("email"),
+      phone: formData.get("phone"),
+      taxCode: formData.get("taxCode"),
+      address: formData.get("address"),
+      notes: formData.get("notes") ?? undefined,
+    });
+  } catch (error) {
+    return toErrorState(error);
+  }
+  redirect("/crm/customers");
+}
+
+export async function deleteCustomerAction(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  try {
+    await deleteCustomer(id);
+  } catch (error) {
+    return toErrorState(error);
+  }
+  redirect("/crm/customers");
+}
+
+export async function cancelSalesOrderAction(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  try {
+    await cancelSalesOrder(id);
+  } catch (error) {
+    return toErrorState(error);
+  }
+  revalidatePath(`/crm/orders/${id}`);
+  revalidatePath("/crm/orders");
+  return undefined;
+}
+
 export async function createSalesOrderAction(
   _prevState: ActionState,
   formData: FormData,
@@ -69,6 +124,39 @@ export async function createContractAction(
       startDate: formData.get("startDate"),
       endDate: formData.get("endDate") || null,
     });
+  } catch (error) {
+    return toErrorState(error);
+  }
+  redirect("/crm/contracts");
+}
+
+export async function updateContractAction(
+  id: string,
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await updateContract(id, {
+      customerId: formData.get("customerId"),
+      title: formData.get("title"),
+      status: formData.get("status"),
+      value: formData.get("value"),
+      startDate: formData.get("startDate"),
+      endDate: formData.get("endDate") || null,
+    });
+  } catch (error) {
+    return toErrorState(error);
+  }
+  redirect("/crm/contracts");
+}
+
+export async function deleteContractAction(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  try {
+    await deleteContract(id);
   } catch (error) {
     return toErrorState(error);
   }

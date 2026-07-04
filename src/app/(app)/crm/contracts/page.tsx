@@ -29,6 +29,7 @@ export default async function ContractsPage() {
             <TableHead>Customer</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Value</TableHead>
+            <TableHead></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -38,6 +39,11 @@ export default async function ContractsPage() {
               <TableCell>{c.customer.name}</TableCell>
               <TableCell>{c.status}</TableCell>
               <TableCell>{c.value.toString()}</TableCell>
+              <TableCell>
+                <Link href={`/crm/contracts/${c.id}/edit`} className="underline">
+                  Edit
+                </Link>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

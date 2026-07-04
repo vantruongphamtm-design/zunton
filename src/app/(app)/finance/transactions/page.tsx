@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { listTransactions } from "@/modules/finance/service";
 import { CreateTransactionForm } from "@/modules/finance/components/create-transaction-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +35,7 @@ export default async function TransactionsPage() {
             <TableHead>Category</TableHead>
             <TableHead>Description</TableHead>
             <TableHead>Amount</TableHead>
+            <TableHead></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -44,6 +46,11 @@ export default async function TransactionsPage() {
               <TableCell>{t.category?.name ?? "—"}</TableCell>
               <TableCell>{t.description}</TableCell>
               <TableCell>{t.amount.toString()}</TableCell>
+              <TableCell>
+                <Link href={`/finance/transactions/${t.id}/edit`} className="underline">
+                  Edit
+                </Link>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

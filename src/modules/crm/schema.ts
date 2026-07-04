@@ -24,6 +24,7 @@ export const createSalesOrderSchema = z.object({
 export const createContractSchema = z.object({
   customerId: z.string().min(1, "Required"),
   title: z.string().min(1, "Required"),
+  status: z.enum(["DRAFT", "ACTIVE", "EXPIRED", "TERMINATED"]).optional(),
   value: z.coerce.number().nonnegative(),
   startDate: z.coerce.date(),
   endDate: z.coerce.date().optional().nullable(),

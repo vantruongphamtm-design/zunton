@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/server/auth";
@@ -9,6 +10,7 @@ import {
   createCompanyForCurrentUser,
   switchActiveCompany,
   inviteMember,
+  removeMember,
   acceptInvite,
 } from "@/modules/company/service";
 
@@ -104,6 +106,20 @@ export async function inviteMemberAction(
     return toErrorState(error);
   }
   return { error: undefined };
+}
+
+export async function removeMemberAction(
+  memberId: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  try {
+    await removeMember(memberId);
+  } catch (error) {
+    return toErrorState(error);
+  }
+  revalidatePath("/settings/members");
+  return undefined;
 }
 
 export async function acceptInviteAction(token: string) {

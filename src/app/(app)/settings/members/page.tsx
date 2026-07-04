@@ -2,6 +2,7 @@ import { getTenantContext } from "@/server/tenant-context";
 import { can } from "@/server/rbac";
 import { listMembers, listPendingInvites } from "@/modules/company/service";
 import { InviteMemberForm } from "@/modules/company/components/invite-member-form";
+import { RemoveMemberButton } from "@/modules/company/components/remove-member-button";
 import {
   Card,
   CardContent,
@@ -42,6 +43,7 @@ export default async function MembersPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
+                {canManage && <TableHead></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -50,6 +52,11 @@ export default async function MembersPage() {
                   <TableCell>{m.user.name}</TableCell>
                   <TableCell>{m.user.email}</TableCell>
                   <TableCell>{m.role}</TableCell>
+                  {canManage && (
+                    <TableCell>
+                      <RemoveMemberButton memberId={m.id} />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

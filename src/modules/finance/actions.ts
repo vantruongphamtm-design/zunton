@@ -3,7 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
-import { createInvoice, createTransaction } from "@/modules/finance/service";
+import type { InvoiceStatus } from "@/generated/prisma/enums";
+import {
+  createInvoice,
+  setInvoiceStatus,
+  createTransaction,
+  updateTransaction,
+  deleteTransaction,
+} from "@/modules/finance/service";
 
 export type ActionState = { error?: string } | undefined;
 
@@ -36,6 +43,22 @@ export async function createInvoiceAction(
   redirect("/finance/invoices");
 }
 
+export async function setInvoiceStatusAction(
+  id: string,
+  status: InvoiceStatus,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  try {
+    await setInvoiceStatus(id, status);
+  } catch (error) {
+    return toErrorState(error);
+  }
+  revalidatePath(`/finance/invoices/${id}`);
+  revalidatePath("/finance/invoices");
+  return undefined;
+}
+
 export async function createTransactionAction(
   _prevState: ActionState,
   formData: FormData,
@@ -53,4 +76,36 @@ export async function createTransactionAction(
   }
   revalidatePath("/finance/transactions");
   return undefined;
+}
+
+export async function updateTransactionAction(
+  id: string,
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    await updateTransaction(id, {
+      type: formData.get("type"),
+      amount: formData.get("amount"),
+      categoryName: formData.get("categoryName") ?? undefined,
+      description: formData.get("description") ?? undefined,
+      occurredAt: formData.get("occurredAt") || undefined,
+    });
+  } catch (error) {
+    return toErrorState(error);
+  }
+  redirect("/finance/transactions");
+}
+
+export async function deleteTransactionAction(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  try {
+    await deleteTransaction(id);
+  } catch (error) {
+    return toErrorState(error);
+  }
+  redirect("/finance/transactions");
 }

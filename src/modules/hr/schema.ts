@@ -9,6 +9,7 @@ export const createEmployeeSchema = z.object({
   department: z.string().optional(),
   baseSalary: z.coerce.number().nonnegative(),
   hireDate: z.coerce.date(),
+  status: z.enum(["ACTIVE", "ON_LEAVE", "TERMINATED"]).optional(),
 });
 
 export const recordAttendanceSchema = z.object({

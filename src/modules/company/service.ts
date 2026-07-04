@@ -135,6 +135,25 @@ export async function listPendingInvites() {
   return companyInviteRepository.listPendingForCompany(ctx.companyId);
 }
 
+export async function removeMember(memberId: string) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "settings:members")) {
+    throw new Error("Forbidden");
+  }
+
+  const member = await companyMemberRepository.findById(ctx.companyId, memberId);
+  if (!member) throw new Error("Member not found.");
+
+  if (member.role === "OWNER") {
+    const ownerCount = await companyMemberRepository.countOwners(ctx.companyId);
+    if (ownerCount <= 1) {
+      throw new Error("Cannot remove the last owner of a company.");
+    }
+  }
+
+  await companyMemberRepository.remove(ctx.companyId, memberId);
+}
+
 export async function getInviteByToken(token: string) {
   return companyInviteRepository.findByToken(token);
 }

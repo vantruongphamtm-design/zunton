@@ -16,6 +16,16 @@ export const supplierRepository = {
   create(companyId: string, data: Prisma.SupplierCreateWithoutCompanyInput) {
     return db.supplier.create({ data: { ...data, companyId } });
   },
+  update(
+    companyId: string,
+    id: string,
+    data: Prisma.SupplierUpdateWithoutCompanyInput,
+  ) {
+    return db.supplier.updateMany({ where: { id, companyId }, data });
+  },
+  delete(companyId: string, id: string) {
+    return db.supplier.deleteMany({ where: { id, companyId } });
+  },
 };
 
 export const productRepository = {
@@ -61,6 +71,26 @@ export const productRepository = {
       where: { id: productId, companyId },
       data: { quantityOnHand: { increment: delta } },
     });
+  },
+  update(
+    companyId: string,
+    id: string,
+    data: {
+      sku: string;
+      name: string;
+      supplierId: string | null;
+      unitPrice: number;
+      unitCost: number;
+      reorderLevel: number;
+    },
+  ) {
+    return db.product.updateMany({ where: { id, companyId }, data });
+  },
+  // Products with movement/order history are never hard-deleted — only
+  // deactivated, so past stock movements and sales order items keep a
+  // valid reference.
+  setActive(companyId: string, id: string, isActive: boolean) {
+    return db.product.updateMany({ where: { id, companyId }, data: { isActive } });
   },
 };
 

@@ -7,6 +7,7 @@ import {
   transactionRepository,
   transactionCategoryRepository,
 } from "@/modules/finance/repository";
+import type { InvoiceStatus } from "@/generated/prisma/enums";
 import { createInvoiceSchema, createTransactionSchema } from "@/modules/finance/schema";
 
 export async function listInvoices() {
@@ -49,6 +50,16 @@ export async function createInvoice(input: unknown) {
   });
 }
 
+export async function setInvoiceStatus(id: string, status: InvoiceStatus) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "finance:write")) throw new Error("Forbidden");
+
+  const invoice = await invoiceRepository.getById(ctx.companyId, id);
+  if (!invoice) throw new Error("Invoice not found.");
+
+  return invoiceRepository.updateStatus(ctx.companyId, id, status);
+}
+
 export async function listTransactions() {
   const ctx = await getTenantContext();
   return transactionRepository.list(ctx.companyId);
@@ -77,6 +88,44 @@ export async function createTransaction(input: unknown) {
     description: data.description || null,
     occurredAt: data.occurredAt ?? new Date(),
   });
+}
+
+export async function getTransaction(id: string) {
+  const ctx = await getTenantContext();
+  return transactionRepository.getById(ctx.companyId, id);
+}
+
+export async function updateTransaction(id: string, input: unknown) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "finance:write")) throw new Error("Forbidden");
+
+  const data = createTransactionSchema.parse(input);
+
+  let categoryId: string | null = null;
+  if (data.categoryName) {
+    const category = await transactionCategoryRepository.findOrCreate(
+      ctx.companyId,
+      data.categoryName,
+      data.type,
+    );
+    categoryId = category.id;
+  }
+
+  return transactionRepository.update(ctx.companyId, id, {
+    type: data.type,
+    amount: data.amount,
+    categoryId,
+    description: data.description || null,
+    occurredAt: data.occurredAt ?? new Date(),
+  });
+}
+
+export async function deleteTransaction(id: string) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "finance:write")) throw new Error("Forbidden");
+
+  const result = await transactionRepository.delete(ctx.companyId, id);
+  if (result.count === 0) throw new Error("Transaction not found.");
 }
 
 export async function getProfitAndLossReport() {

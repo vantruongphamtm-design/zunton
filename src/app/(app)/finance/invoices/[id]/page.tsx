@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getInvoice } from "@/modules/finance/service";
+import { InvoiceStatusActions } from "@/modules/finance/components/invoice-status-actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -21,12 +22,15 @@ export default async function InvoiceDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{invoice.code}</h1>
-        <p className="text-sm text-muted-foreground">
-          {invoice.type} · {invoice.status}
-          {invoice.customer ? ` · ${invoice.customer.name}` : ""}
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{invoice.code}</h1>
+          <p className="text-sm text-muted-foreground">
+            {invoice.type} · {invoice.status}
+            {invoice.customer ? ` · ${invoice.customer.name}` : ""}
+          </p>
+        </div>
+        <InvoiceStatusActions invoiceId={invoice.id} status={invoice.status} />
       </div>
 
       <Card>

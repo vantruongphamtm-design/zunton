@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getSalesOrder } from "@/modules/crm/service";
+import { CancelOrderButton } from "@/modules/crm/components/cancel-order-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -21,11 +22,16 @@ export default async function SalesOrderDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{order.code}</h1>
-        <p className="text-sm text-muted-foreground">
-          {order.customer.name} · {order.status}
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{order.code}</h1>
+          <p className="text-sm text-muted-foreground">
+            {order.customer.name} · {order.status}
+          </p>
+        </div>
+        {order.status !== "CANCELLED" && order.status !== "FULFILLED" && (
+          <CancelOrderButton orderId={order.id} />
+        )}
       </div>
 
       <Card>

@@ -44,6 +44,16 @@ export const invoiceRepository = {
       include: { lines: true },
     });
   },
+  updateStatus(
+    companyId: string,
+    id: string,
+    status: "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED",
+  ) {
+    return db.invoice.updateMany({ where: { id, companyId }, data: { status } });
+  },
+  updateDueDate(companyId: string, id: string, dueDate: Date | null) {
+    return db.invoice.updateMany({ where: { id, companyId }, data: { dueDate } });
+  },
 };
 
 export const transactionCategoryRepository = {
@@ -79,6 +89,28 @@ export const transactionRepository = {
     },
   ) {
     return db.transaction.create({ data: { ...data, companyId } });
+  },
+  update(
+    companyId: string,
+    id: string,
+    data: {
+      type: "INCOME" | "EXPENSE";
+      amount: number;
+      categoryId: string | null;
+      description: string | null;
+      occurredAt: Date;
+    },
+  ) {
+    return db.transaction.updateMany({ where: { id, companyId }, data });
+  },
+  delete(companyId: string, id: string) {
+    return db.transaction.deleteMany({ where: { id, companyId } });
+  },
+  getById(companyId: string, id: string) {
+    return db.transaction.findFirst({
+      where: { id, companyId },
+      include: { category: true },
+    });
   },
   // Aggregation for the P&L report — grouped by month + type in JS since
   // the date-truncation would otherwise need a raw query per-database-dialect.

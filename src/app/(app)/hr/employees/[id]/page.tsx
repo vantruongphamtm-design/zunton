@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEmployee, listAttendance, listPayrolls } from "@/modules/hr/service";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function EmployeeDetailPage({
@@ -17,11 +19,16 @@ export default async function EmployeeDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{employee.fullName}</h1>
-        <p className="text-sm text-muted-foreground">
-          {employee.employeeCode} · {employee.position ?? "—"} · {employee.status}
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{employee.fullName}</h1>
+          <p className="text-sm text-muted-foreground">
+            {employee.employeeCode} · {employee.position ?? "—"} · {employee.status}
+          </p>
+        </div>
+        <Button render={<Link href={`/hr/employees/${employee.id}/edit`} />} nativeButton={false}>
+          Edit
+        </Button>
       </div>
 
       <Card className="max-w-md">

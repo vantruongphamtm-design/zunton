@@ -36,6 +36,34 @@ export async function createSupplier(input: unknown) {
   });
 }
 
+export async function updateSupplier(id: string, input: unknown) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "inventory:write")) throw new Error("Forbidden");
+
+  const data = createSupplierSchema.parse(input);
+  return supplierRepository.update(ctx.companyId, id, {
+    name: data.name,
+    email: data.email || null,
+    phone: data.phone || null,
+    address: data.address || null,
+  });
+}
+
+export async function deleteSupplier(id: string) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "inventory:write")) throw new Error("Forbidden");
+
+  try {
+    const result = await supplierRepository.delete(ctx.companyId, id);
+    if (result.count === 0) throw new Error("Supplier not found.");
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2003") {
+      throw new Error("Cannot delete a supplier that still has products linked to it.");
+    }
+    throw error;
+  }
+}
+
 export async function listProducts() {
   const ctx = await getTenantContext();
   return productRepository.list(ctx.companyId);
@@ -65,6 +93,33 @@ export async function createProduct(input: unknown) {
     unitCost: data.unitCost,
     reorderLevel: data.reorderLevel,
   });
+}
+
+export async function updateProduct(id: string, input: unknown) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "inventory:write")) throw new Error("Forbidden");
+
+  const data = createProductSchema.parse(input);
+
+  const existing = await productRepository.findBySku(ctx.companyId, data.sku);
+  if (existing && existing.id !== id) {
+    throw new Error("A product with this SKU already exists.");
+  }
+
+  return productRepository.update(ctx.companyId, id, {
+    sku: data.sku,
+    name: data.name,
+    supplierId: data.supplierId || null,
+    unitPrice: data.unitPrice,
+    unitCost: data.unitCost,
+    reorderLevel: data.reorderLevel,
+  });
+}
+
+export async function setProductActive(id: string, isActive: boolean) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "inventory:write")) throw new Error("Forbidden");
+  return productRepository.setActive(ctx.companyId, id, isActive);
 }
 
 export async function listStockMovements() {

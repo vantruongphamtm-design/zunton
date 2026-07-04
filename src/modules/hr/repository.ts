@@ -21,6 +21,13 @@ export const employeeRepository = {
   ) {
     return db.employee.create({ data: { ...data, companyId } });
   },
+  update(
+    companyId: string,
+    id: string,
+    data: Prisma.EmployeeUpdateWithoutCompanyInput,
+  ) {
+    return db.employee.updateMany({ where: { id, companyId }, data });
+  },
 };
 
 export const attendanceRepository = {
@@ -71,5 +78,17 @@ export const payrollRepository = {
     },
   ) {
     return db.payroll.create({ data: { ...data, companyId } });
+  },
+  getById(companyId: string, id: string) {
+    return db.payroll.findFirst({ where: { id, companyId } });
+  },
+  markPaid(companyId: string, id: string) {
+    return db.payroll.updateMany({
+      where: { id, companyId },
+      data: { status: "PAID", paidAt: new Date() },
+    });
+  },
+  delete(companyId: string, id: string) {
+    return db.payroll.deleteMany({ where: { id, companyId } });
   },
 };

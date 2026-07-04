@@ -15,6 +15,16 @@ export const customerRepository = {
   create(companyId: string, data: Prisma.CustomerCreateWithoutCompanyInput) {
     return db.customer.create({ data: { ...data, companyId } });
   },
+  update(
+    companyId: string,
+    id: string,
+    data: Prisma.CustomerUpdateWithoutCompanyInput,
+  ) {
+    return db.customer.updateMany({ where: { id, companyId }, data });
+  },
+  delete(companyId: string, id: string) {
+    return db.customer.deleteMany({ where: { id, companyId } });
+  },
 };
 
 export const salesOrderRepository = {
@@ -59,6 +69,13 @@ export const salesOrderRepository = {
       include: { items: true },
     });
   },
+  updateStatus(
+    companyId: string,
+    id: string,
+    status: "DRAFT" | "CONFIRMED" | "FULFILLED" | "CANCELLED",
+  ) {
+    return db.salesOrder.updateMany({ where: { id, companyId }, data: { status } });
+  },
 };
 
 export const contractRepository = {
@@ -80,5 +97,15 @@ export const contractRepository = {
     data: Prisma.ContractUncheckedCreateWithoutCompanyInput,
   ) {
     return db.contract.create({ data: { ...data, companyId } });
+  },
+  update(
+    companyId: string,
+    id: string,
+    data: Prisma.ContractUncheckedUpdateWithoutCompanyInput,
+  ) {
+    return db.contract.updateMany({ where: { id, companyId }, data });
+  },
+  delete(companyId: string, id: string) {
+    return db.contract.deleteMany({ where: { id, companyId } });
   },
 };

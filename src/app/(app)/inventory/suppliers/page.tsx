@@ -28,6 +28,7 @@ export default async function SuppliersPage() {
             <TableHead>Name</TableHead>
             <TableHead>Email</TableHead>
             <TableHead>Phone</TableHead>
+            <TableHead></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -36,6 +37,11 @@ export default async function SuppliersPage() {
               <TableCell>{s.name}</TableCell>
               <TableCell>{s.email}</TableCell>
               <TableCell>{s.phone}</TableCell>
+              <TableCell>
+                <Link href={`/inventory/suppliers/${s.id}/edit`} className="underline">
+                  Edit
+                </Link>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

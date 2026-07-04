@@ -48,6 +48,30 @@ export async function createEmployee(input: unknown) {
   });
 }
 
+export async function updateEmployee(id: string, input: unknown) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "hr:write")) throw new Error("Forbidden");
+
+  const data = createEmployeeSchema.parse(input);
+
+  const existing = await employeeRepository.findByCode(ctx.companyId, data.employeeCode);
+  if (existing && existing.id !== id) {
+    throw new Error("An employee with this code already exists.");
+  }
+
+  return employeeRepository.update(ctx.companyId, id, {
+    employeeCode: data.employeeCode,
+    fullName: data.fullName,
+    email: data.email || null,
+    phone: data.phone || null,
+    position: data.position || null,
+    department: data.department || null,
+    baseSalary: data.baseSalary,
+    hireDate: data.hireDate,
+    status: data.status,
+  });
+}
+
 export async function listAttendance() {
   const ctx = await getTenantContext();
   return attendanceRepository.list(ctx.companyId);
@@ -94,4 +118,25 @@ export async function createPayroll(input: unknown) {
     deductions: data.deductions,
     netPay,
   });
+}
+
+export async function markPayrollPaid(id: string) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "hr:payroll")) throw new Error("Forbidden");
+
+  const result = await payrollRepository.markPaid(ctx.companyId, id);
+  if (result.count === 0) throw new Error("Payroll record not found.");
+}
+
+export async function deletePayroll(id: string) {
+  const ctx = await getTenantContext();
+  if (!can(ctx.role, "hr:payroll")) throw new Error("Forbidden");
+
+  const payroll = await payrollRepository.getById(ctx.companyId, id);
+  if (!payroll) throw new Error("Payroll record not found.");
+  if (payroll.status !== "DRAFT") {
+    throw new Error("Only draft payroll records can be deleted.");
+  }
+
+  await payrollRepository.delete(ctx.companyId, id);
 }

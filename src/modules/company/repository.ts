@@ -52,6 +52,15 @@ export const companyMemberRepository = {
       orderBy: { createdAt: "asc" },
     });
   },
+  countOwners(companyId: string) {
+    return db.companyMember.count({ where: { companyId, role: "OWNER" } });
+  },
+  findById(companyId: string, memberId: string) {
+    return db.companyMember.findFirst({ where: { id: memberId, companyId } });
+  },
+  remove(companyId: string, memberId: string) {
+    return db.companyMember.deleteMany({ where: { id: memberId, companyId } });
+  },
 };
 
 export const companyInviteRepository = {

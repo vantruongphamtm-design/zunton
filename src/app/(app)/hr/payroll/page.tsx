@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listPayrolls } from "@/modules/hr/service";
+import { PayrollActions } from "@/modules/hr/components/payroll-actions";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -29,6 +30,7 @@ export default async function PayrollPage() {
             <TableHead>Period</TableHead>
             <TableHead>Net pay</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -40,6 +42,9 @@ export default async function PayrollPage() {
               </TableCell>
               <TableCell>{p.netPay.toString()}</TableCell>
               <TableCell>{p.status}</TableCell>
+              <TableCell>
+                <PayrollActions payrollId={p.id} status={p.status} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
