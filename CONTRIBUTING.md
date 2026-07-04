@@ -42,6 +42,7 @@ it's the reference implementation with no cross-module dependencies):
 ```bash
 npm run lint
 npm run typecheck
+npm run test
 npm run build
 ```
 

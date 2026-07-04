@@ -1,0 +1,88 @@
+import "server-only";
+import { db } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
+import type { StockMovementType } from "@/generated/prisma/enums";
+
+export const supplierRepository = {
+  list(companyId: string) {
+    return db.supplier.findMany({
+      where: { companyId },
+      orderBy: { name: "asc" },
+    });
+  },
+  getById(companyId: string, id: string) {
+    return db.supplier.findFirst({ where: { id, companyId } });
+  },
+  create(companyId: string, data: Prisma.SupplierCreateWithoutCompanyInput) {
+    return db.supplier.create({ data: { ...data, companyId } });
+  },
+};
+
+export const productRepository = {
+  list(companyId: string) {
+    return db.product.findMany({
+      where: { companyId },
+      include: { supplier: true },
+      orderBy: { name: "asc" },
+    });
+  },
+  getById(companyId: string, id: string) {
+    return db.product.findFirst({
+      where: { id, companyId },
+      include: { supplier: true },
+    });
+  },
+  findBySku(companyId: string, sku: string) {
+    return db.product.findFirst({ where: { companyId, sku } });
+  },
+  create(
+    companyId: string,
+    data: {
+      sku: string;
+      name: string;
+      supplierId: string | null;
+      unitPrice: number;
+      unitCost: number;
+      reorderLevel: number;
+    },
+  ) {
+    return db.product.create({ data: { ...data, companyId } });
+  },
+  // Only called from within a $transaction alongside a StockMovement insert
+  // (see stockMovementRepository.create) — never mutated independently, so
+  // this cached value can never drift from the movement history.
+  adjustQuantity(
+    tx: Prisma.TransactionClient,
+    companyId: string,
+    productId: string,
+    delta: number,
+  ) {
+    return tx.product.updateMany({
+      where: { id: productId, companyId },
+      data: { quantityOnHand: { increment: delta } },
+    });
+  },
+};
+
+export const stockMovementRepository = {
+  list(companyId: string) {
+    return db.stockMovement.findMany({
+      where: { companyId },
+      include: { product: true },
+      orderBy: { createdAt: "desc" },
+    });
+  },
+  create(
+    tx: Prisma.TransactionClient,
+    companyId: string,
+    data: {
+      productId: string;
+      type: StockMovementType;
+      quantity: number;
+      reason: string | null;
+      createdById: string;
+    },
+  ) {
+    return tx.stockMovement.create({ data: { ...data, companyId } });
+  },
+};

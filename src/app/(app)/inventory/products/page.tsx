@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { listProducts } from "@/modules/inventory/service";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export default async function ProductsPage() {
+  const products = await listProducts();
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Products</h1>
+        <Button render={<Link href="/inventory/products/new" />} nativeButton={false}>
+          New product
+        </Button>
+      </div>
+
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>SKU</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Supplier</TableHead>
+            <TableHead>Unit price</TableHead>
+            <TableHead>On hand</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {products.map((p) => (
+            <TableRow key={p.id}>
+              <TableCell>{p.sku}</TableCell>
+              <TableCell>
+                <Link href={`/inventory/products/${p.id}`} className="underline">
+                  {p.name}
+                </Link>
+              </TableCell>
+              <TableCell>{p.supplier?.name ?? "—"}</TableCell>
+              <TableCell>{p.unitPrice.toString()}</TableCell>
+              <TableCell>{p.quantityOnHand.toString()}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
