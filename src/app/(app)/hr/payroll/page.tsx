@@ -3,6 +3,7 @@ import { listPayrollsPage } from "@/modules/hr/service";
 import { PayrollActions } from "@/modules/hr/components/payroll-actions";
 import { parsePage } from "@/lib/pagination";
 import { Pagination } from "@/components/pagination";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -49,7 +50,7 @@ export default async function PayrollPage({
                 {p.periodStart.toLocaleDateString()} – {p.periodEnd.toLocaleDateString()}
               </TableCell>
               <TableCell>{p.netPay.toString()}</TableCell>
-              <TableCell>{p.status}</TableCell>
+              <TableCell><StatusBadge status={p.status} /></TableCell>
               <TableCell>
                 <PayrollActions payrollId={p.id} status={p.status} />
               </TableCell>

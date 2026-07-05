@@ -47,6 +47,8 @@ export default async function DashboardPage() {
       label: "Net this month",
       value: netThisMonth.toFixed(2),
       href: "/finance/reports",
+      warn: netThisMonth < 0,
+      positive: netThisMonth > 0,
     },
     { label: "Employees", value: employees.length, href: "/hr/employees" },
   ];
@@ -63,16 +65,17 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {stats.map((stat) => (
           <Link key={stat.label} href={stat.href}>
-            <Card>
+            <Card className="transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brutal-lg">
               <CardHeader>
-                <CardTitle className="text-sm font-normal text-muted-foreground">
+                <CardTitle className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
                   {stat.label}
                 </CardTitle>
               </CardHeader>
               <CardContent
                 className={
-                  "text-2xl font-semibold" +
-                  ("warn" in stat && stat.warn ? " text-destructive" : "")
+                  "text-2xl font-bold" +
+                  ("warn" in stat && stat.warn ? " text-destructive" : "") +
+                  ("positive" in stat && stat.positive ? " text-success" : "")
                 }
               >
                 {stat.value}

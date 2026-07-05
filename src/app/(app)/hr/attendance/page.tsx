@@ -2,6 +2,7 @@ import { listAttendancePage, listEmployees } from "@/modules/hr/service";
 import { RecordAttendanceForm } from "@/modules/hr/components/record-attendance-form";
 import { parsePage } from "@/lib/pagination";
 import { Pagination } from "@/components/pagination";
+import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -57,7 +58,7 @@ export default async function AttendancePage({
             <TableRow key={a.id}>
               <TableCell>{a.date.toLocaleDateString()}</TableCell>
               <TableCell>{a.employee.fullName}</TableCell>
-              <TableCell>{a.status}</TableCell>
+              <TableCell><StatusBadge status={a.status} /></TableCell>
               <TableCell>{a.notes}</TableCell>
             </TableRow>
           ))}

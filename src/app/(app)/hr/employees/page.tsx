@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listEmployeesPage } from "@/modules/hr/service";
 import { parsePage } from "@/lib/pagination";
 import { Pagination } from "@/components/pagination";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -51,7 +52,7 @@ export default async function EmployeesPage({
               </TableCell>
               <TableCell>{e.position}</TableCell>
               <TableCell>{e.department}</TableCell>
-              <TableCell>{e.status}</TableCell>
+              <TableCell><StatusBadge status={e.status} /></TableCell>
             </TableRow>
           ))}
         </TableBody>

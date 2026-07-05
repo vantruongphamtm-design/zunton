@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listInvoicesPage } from "@/modules/finance/service";
 import { parsePage } from "@/lib/pagination";
 import { Pagination } from "@/components/pagination";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -50,7 +51,7 @@ export default async function InvoicesPage({
               </TableCell>
               <TableCell>{inv.type}</TableCell>
               <TableCell>{inv.customer?.name ?? "—"}</TableCell>
-              <TableCell>{inv.status}</TableCell>
+              <TableCell><StatusBadge status={inv.status} /></TableCell>
               <TableCell>{inv.totalAmount.toString()}</TableCell>
             </TableRow>
           ))}

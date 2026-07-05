@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listProductsPage } from "@/modules/inventory/service";
 import { parsePage } from "@/lib/pagination";
 import { Pagination } from "@/components/pagination";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -54,7 +55,7 @@ export default async function ProductsPage({
               <TableCell>{p.supplier?.name ?? "—"}</TableCell>
               <TableCell>{p.unitPrice.toString()}</TableCell>
               <TableCell>{p.quantityOnHand.toString()}</TableCell>
-              <TableCell>{p.isActive ? "Active" : "Inactive"}</TableCell>
+              <TableCell><StatusBadge status={p.isActive ? "ACTIVE" : "INACTIVE"} /></TableCell>
               <TableCell>
                 <Link href={`/inventory/products/${p.id}/edit`} className="underline">
                   Edit

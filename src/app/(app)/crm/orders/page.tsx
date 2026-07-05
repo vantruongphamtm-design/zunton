@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listSalesOrdersPage } from "@/modules/crm/service";
 import { parsePage } from "@/lib/pagination";
 import { Pagination } from "@/components/pagination";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -48,7 +49,7 @@ export default async function OrdersPage({
                 </Link>
               </TableCell>
               <TableCell>{o.customer.name}</TableCell>
-              <TableCell>{o.status}</TableCell>
+              <TableCell><StatusBadge status={o.status} /></TableCell>
               <TableCell>{o.totalAmount.toString()}</TableCell>
             </TableRow>
           ))}
