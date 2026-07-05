@@ -1,8 +1,6 @@
 import "server-only";
-import { db } from "@/server/db";
 import { getTenantContext } from "@/server/tenant-context";
 import { can } from "@/server/rbac";
-import { nextSequence } from "@/server/sequence";
 import {
   invoiceRepository,
   transactionRepository,
@@ -47,20 +45,12 @@ export async function createInvoice(input: unknown) {
     0,
   );
 
-  return db.$transaction(async (tx) => {
-    const seqKey = data.type === "SALES" ? "invoice_sales" : "invoice_purchase";
-    const seq = await nextSequence(tx, ctx.companyId, seqKey);
-    const prefix = data.type === "SALES" ? "INV" : "PINV";
-    const code = `${prefix}-${String(seq).padStart(4, "0")}`;
-
-    return invoiceRepository.create(tx, ctx.companyId, {
-      type: data.type,
-      customerId: data.type === "SALES" ? data.customerId || null : null,
-      code,
-      dueDate: data.dueDate ?? null,
-      totalAmount,
-      lines: data.lines,
-    });
+  return invoiceRepository.createWithSequence(ctx.companyId, {
+    type: data.type,
+    customerId: data.type === "SALES" ? data.customerId || null : null,
+    dueDate: data.dueDate ?? null,
+    totalAmount,
+    lines: data.lines,
   });
 }
 

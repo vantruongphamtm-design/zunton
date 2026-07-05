@@ -151,4 +151,31 @@ export const stockMovementRepository = {
   ) {
     return tx.stockMovement.create({ data: { ...data, companyId } });
   },
+  // Wraps the movement insert and the Product.quantityOnHand adjustment in
+  // one transaction so the service layer never needs to import
+  // `@/server/db` itself — see CONTRIBUTING.md's "only repository files
+  // touch the database" rule.
+  createWithAdjustment(
+    companyId: string,
+    data: {
+      productId: string;
+      type: StockMovementType;
+      quantity: number;
+      reason: string | null;
+      createdById: string;
+      delta: number;
+    },
+  ) {
+    return db.$transaction(async (tx) => {
+      const movement = await this.create(tx, companyId, {
+        productId: data.productId,
+        type: data.type,
+        quantity: data.quantity,
+        reason: data.reason,
+        createdById: data.createdById,
+      });
+      await productRepository.adjustQuantity(tx, companyId, data.productId, data.delta);
+      return movement;
+    });
+  },
 };

@@ -1,8 +1,6 @@
 import "server-only";
-import { db } from "@/server/db";
 import { getTenantContext } from "@/server/tenant-context";
 import { can } from "@/server/rbac";
-import { nextSequence } from "@/server/sequence";
 import {
   customerRepository,
   salesOrderRepository,
@@ -116,16 +114,10 @@ export async function createSalesOrder(input: unknown) {
     0,
   );
 
-  return db.$transaction(async (tx) => {
-    const seq = await nextSequence(tx, ctx.companyId, "sales_order");
-    const code = `SO-${String(seq).padStart(4, "0")}`;
-
-    return salesOrderRepository.create(tx, ctx.companyId, {
-      customerId: data.customerId,
-      code,
-      totalAmount,
-      items: data.items,
-    });
+  return salesOrderRepository.createWithSequence(ctx.companyId, {
+    customerId: data.customerId,
+    totalAmount,
+    items: data.items,
   });
 }
 

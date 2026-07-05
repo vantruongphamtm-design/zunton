@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/server/db";
+import { nextSequence } from "@/server/sequence";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const invoiceRepository = {
@@ -54,6 +55,28 @@ export const invoiceRepository = {
         lines: { create: data.lines },
       },
       include: { lines: true },
+    });
+  },
+  // Wraps the INV-####/PINV-#### code generation and the invoice insert in
+  // one transaction so the service layer never needs to import
+  // `@/server/db` itself — see CONTRIBUTING.md's "only repository files
+  // touch the database" rule.
+  createWithSequence(
+    companyId: string,
+    data: {
+      type: "SALES" | "PURCHASE";
+      customerId: string | null;
+      dueDate: Date | null;
+      totalAmount: number;
+      lines: { description: string; quantity: number; unitPrice: number }[];
+    },
+  ) {
+    return db.$transaction(async (tx) => {
+      const seqKey = data.type === "SALES" ? "invoice_sales" : "invoice_purchase";
+      const seq = await nextSequence(tx, companyId, seqKey);
+      const prefix = data.type === "SALES" ? "INV" : "PINV";
+      const code = `${prefix}-${String(seq).padStart(4, "0")}`;
+      return this.create(tx, companyId, { ...data, code });
     });
   },
   updateStatus(

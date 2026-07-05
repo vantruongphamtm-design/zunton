@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/server/db";
+import { nextSequence } from "@/server/sequence";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const customerRepository = {
@@ -84,6 +85,24 @@ export const salesOrderRepository = {
         items: { create: data.items },
       },
       include: { items: true },
+    });
+  },
+  // Wraps the SO-#### code generation and the order insert in one
+  // transaction so the service layer never needs to import `@/server/db`
+  // itself — see CONTRIBUTING.md's "only repository files touch the
+  // database" rule.
+  createWithSequence(
+    companyId: string,
+    data: {
+      customerId: string;
+      totalAmount: number;
+      items: { productId: string; quantity: number; unitPrice: number }[];
+    },
+  ) {
+    return db.$transaction(async (tx) => {
+      const seq = await nextSequence(tx, companyId, "sales_order");
+      const code = `SO-${String(seq).padStart(4, "0")}`;
+      return this.create(tx, companyId, { ...data, code });
     });
   },
   updateStatus(

@@ -1,5 +1,4 @@
 import "server-only";
-import { db } from "@/server/db";
 import { getTenantContext } from "@/server/tenant-context";
 import { can } from "@/server/rbac";
 import {
@@ -178,15 +177,12 @@ export async function createStockMovement(input: unknown) {
     throw new Error("Not enough stock on hand for this product.");
   }
 
-  return db.$transaction(async (tx) => {
-    const movement = await stockMovementRepository.create(tx, ctx.companyId, {
-      productId: data.productId,
-      type: data.type,
-      quantity: data.quantity,
-      reason: data.reason || null,
-      createdById: ctx.userId,
-    });
-    await productRepository.adjustQuantity(tx, ctx.companyId, data.productId, delta);
-    return movement;
+  return stockMovementRepository.createWithAdjustment(ctx.companyId, {
+    productId: data.productId,
+    type: data.type,
+    quantity: data.quantity,
+    reason: data.reason || null,
+    createdById: ctx.userId,
+    delta,
   });
 }
